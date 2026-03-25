@@ -1,0 +1,34 @@
+pip install torch diffusers transformers accelerate imageio[ffmpeg]import torch
+from diffusers import DiffusionPipeline
+from diffusers.utils import export_to_video
+
+def generate_video(prompt, output_filename="output_video.mp4"):
+    print(f"Loading AI Model... (This might take a minute)")
+    
+    # Load the pre-trained open-source text-to-video model
+    pipe = DiffusionPipeline.from_pretrained(
+        "damo-vilab/text-to-video-ms-1.7b", 
+        torch_dtype=torch.float16, 
+        variant="fp16"
+    )
+    
+    # Offload to CPU to save VRAM (crucial for consumer graphics cards)
+    pipe.enable_model_cpu_offload()
+
+    print(f"Generating video for prompt: '{prompt}'")
+    
+    # Generate the video frames. 
+    # NOTE: num_frames=24 usually creates about 3 seconds of video at 8fps. 
+    # Pushing this to 240 frames (for 30 seconds) will likely crash a standard PC.
+    video_frames = pipe(prompt, num_frames=24).frames[0]
+
+    # Save the frames as an MP4 file
+    video_path = export_to_video(video_frames, output_video_path=output_filename)
+    
+    print(f" 
+Success! Your video has been saved to: {video_path}")
+
+# Run the generator
+if __name__ == "__main__":
+    my_prompt = "A high quality 3D animation of a futuristic cyber city with flying cars, highly detailed"
+    generate_video(my_prompt, "my_ai_animation.mp4")
